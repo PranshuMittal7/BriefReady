@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BriefReady</title>
+<meta name="claude:search" content="BriefReady is a tool that turns a messy client request into a trustworthy project brief. Paste a request and it marks what the client actually said as Confirmed, what is vague as Unclear and what is missing as Missing, then writes follow-up questions and a client email in English, Hinglish or Hindi. Looks like a requirements checker or brief builder, in a warm cream and brown style.">
 <style>
 :root{--bg:#fff;--ink:#141414;--grey:#6b6b70;--mut:#6b6b70;--line:#e3e3e8;--line2:#9a9aa6;--sf:#f4f4f6;--blue:#5b5bf5;--btn:#1a1a1a;--btnt:#fff;--lit:#ffffff;--shade:#e2e3ea;
 --cf:#16704A;--cb:#DDF1E6;--uf:#8A5A00;--ub:#FCEBC4;--mf:#A3281C;--mb:#FADDD9;--dot:#d4d4dc;color-scheme:light;
@@ -93,6 +94,15 @@ footer{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .panel .card{background:var(--sf)}
 .panel textarea::placeholder,.panel input::placeholder{color:var(--grey);opacity:.8}
 @media(max-width:820px){.panel{border-radius:0;border-left:0;border-right:0}}
+.steps{display:flex;gap:6px 22px;flex-wrap:wrap;padding:0;margin:14px 0 0;list-style:none;counter-reset:s}.steps li{counter-increment:s;margin:0}.steps li:before{content:counter(s);display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;align-items:center;justify-content:center;margin-right:8px}
+select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--sf);color:inherit}
+#ab summary{cursor:pointer;font-weight:500}#ab textarea{margin-top:10px;min-height:80px}
+#pv{display:none}
+@media print{body>*:not(#pv){display:none!important}body{background:#fff!important}#pv{display:block;font:12pt/1.45 Georgia,serif;color:#111}
+#pv h1{font-size:24pt;margin:0 0 4pt}#pv h2{font-size:14pt;margin:16pt 0 6pt}#pv .m{color:#555;font-size:10pt;margin-bottom:10pt}
+#pv blockquote{margin:8pt 0 14pt;padding-left:10pt;border-left:3pt solid #999;font-style:italic}
+#pv table{width:100%;border-collapse:collapse;font-size:11pt}#pv td,#pv th{border:1px solid #bbb;padding:5pt 7pt;text-align:left;vertical-align:top}
+#pv ol{padding-left:20pt;list-style:decimal}#pv li{display:list-item;margin-bottom:3pt}#pv th{background:#eee}#pv tr{break-inside:avoid}#pv .C{color:#17734a}#pv .U{color:#8a5a00}#pv .M{color:#a3281c}#pv .f{margin-top:18pt;color:#666;font-size:9pt}@page{margin:18mm}}
 .grid>*,.two>*{min-width:0}
 @media(max-width:820px){.grid,.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-aspect-ratio:1/1){#paint .arc{display:none}}
@@ -138,16 +148,18 @@ footer{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 <span class="chip">TRY IT</span>
 <h2>Paste the request</h2>
 <p class="sub" style="margin-top:8px">Runs in your browser. Same result every time, no API key, nothing invented. Understands English and common Hinglish / Hindi phrases.</p>
-<textarea id="in" aria-label="Client request" placeholder="e.g. Build a modern website quickly."></textarea>
+<ol class="steps"><li class="sub">Paste a request or pick a sample</li><li class="sub">Review and answer in the cards</li><li class="sub">Send questions, paste the reply, export</li></ol>
+<textarea id="in" maxlength="20000" aria-label="Client request" placeholder="e.g. Build a modern website quickly.  (Ctrl+Enter to analyse)"></textarea>
+<p class="sub" id="err" role="alert" hidden></p>
 <div class="row">
-<button class="p" id="go">Analyse request</button>
+<button class="p" id="go">Analyse request</button><button id="clr" title="Clear the request and start over">Clear</button>
 <span class="sub">Samples:</span>
 <button data-s="0">Vague one-liner</button><button data-s="1">Detailed bakery site</button><button data-s="2">Gym app</button><button data-s="3">Hinglish</button>
 </div>
 
 <div id="out" hidden>
 <div class="hd"><h3>Review</h3><span class="sub">Click a highlight or a card to jump between them. Type in a card to resolve it yourself.</span></div>
-<div id="none" class="box" role="alert" style="margin-bottom:14px;border-left:4px solid var(--uf)" hidden><b style="font-weight:500">I couldn't recognise anything in this text.</b><p class="sub" style="margin-top:6px">Try rewording it with a clear deliverable (for example “build a website”), a date, and the pages or features you need.</p></div>
+<div id="none" class="box" role="alert" style="margin-bottom:14px;border-left:4px solid var(--uf)" hidden><b style="font-weight:500">I couldn’t recognise anything in this text.</b><p class="sub" style="margin-top:6px">Try rewording it with a clear deliverable (for example “build a website”), a date, and the pages or features you need.</p></div>
 <div class="grid">
 <div>
 <div class="box"><div id="req" aria-label="Request with evidence highlighted"></div>
@@ -161,12 +173,14 @@ footer{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 <div id="out2" hidden>
 <div class="grid">
 <div>
-<div class="hd" style="margin-top:0"><h3>Brief</h3><button id="cb">Copy brief</button></div>
+<div class="hd" style="margin-top:0"><h3>Brief</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button id="cb">Copy brief</button><button id="dm">Download .md</button><button id="pp">Print / Save as PDF</button></span></div>
 <div class="box"><pre id="brief"></pre></div>
+<p class="sub" id="xs" role="status" hidden></p>
 </div>
 <div>
-<div class="hd" style="margin-top:0"><h3>Questions for the client</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button id="cq">Copy questions</button><button id="ce">Copy as email</button></span></div>
+<div class="hd" style="margin-top:0"><h3>Questions for the client</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><select id="ql" aria-label="Question language"><option value="auto">Language: auto</option><option value="en">English</option><option value="hn">Hinglish</option><option value="hi">हिन्दी</option></select><button id="cq">Copy questions</button><button id="ce">Copy as email</button></span></div>
 <div class="box"><ol id="qs"></ol></div>
+<details class="box" id="ab" style="margin-top:12px"><summary>Answer-back: paste the client’s reply</summary><textarea id="rp" maxlength="20000" aria-label="Client reply" placeholder="Paste the client’s reply. Only answers found in their own words are used."></textarea><button id="rb" style="margin-top:8px">Match reply</button><p class="sub" id="rr" aria-live="polite"></p></details>
 </div>
 </div>
 </div>
@@ -174,6 +188,7 @@ footer{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 </div></div>
 <footer>BriefReady · Team Procrastinators · Nothing enters the brief unless the client said it.</footer>
 
+<section id="pv" aria-hidden="true"><h1>BriefReady</h1><p>No brief yet. Analyse a client request first.</p></section>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -255,6 +270,23 @@ function analyse(t){
  F[0].edit='';F[0].why=dq.length?'Explicitly requested':'Not stated in the request';
  return F}
 
+const LN={en:'English',hn:'Hinglish',hi:'हिन्दी'};let LSEL='auto';
+const detect=t=>/[\u0900-\u097F]/.test(t)?'hi':((t.match(/\b(chahiye|hum|aur|mujhe|apni|apna|ke liye|denge|tak|rupaye|hai|karna|banao|jaldi)\b/gi)||[]).length>=2?'hn':'en');
+const lang=()=>LSEL==='auto'?detect(txt):LSEL;
+const QP={hn:x=>`Aapne “${x}” kaha: `,hi:x=>`आपने “${x}” कहा: `};
+const QT={hn:{Deliverable:['Aapko exactly kya banwana hai?'],Timeline:['Yeh kis date tak live ya deliver hona chahiye?','exact kis date tak chahiye?'],Pages:['Aapko kaun-kaun se pages chahiye? Rough list bhi chalegi.'],Features:['Visitors website par kya kar sakein (form, booking, shop, login)?'],Platforms:['Kaun se platforms: iPhone, Android, web?'],'Core features':['User ko kaun se teen kaam karne aane chahiye?'],Items:['Kaun se items chahiye (logo, poster, cards)?'],'File formats':['Kaun se formats ya sizes chahiye (print, social, web)?'],Volume:['Kitne pieces chahiye, aur kitni baar?'],Topics:['Kin topics par content chahiye?'],'Visual style':['Kaun se 2–3 examples aapko pasand hain, aur kyun?','kaun se 2–3 examples se samjhayenge?'],'Tone and style':['Tone kaisi honi chahiye? Pasand ke do examples batayein.','kaun se 2–3 examples se samjhayenge?'],'Content provider':['Text, images aur logo kaun dega, aur kab tak?'],'Definition of done':['Hum dono ko kaise pata chalega ki kaam poora ho gaya?','kaam poora hua, yeh kaise pata chalega?'],Budget:['Aapka budget kitna hai?','kitna budget rakha hai?'],'Hosting and revisions':['Kya aapke paas domain aur hosting hai? Kitne revision rounds shamil hain?']},
+hi:{Deliverable:['आपको ठीक-ठीक क्या बनवाना है?'],Timeline:['यह किस तारीख तक लाइव या डिलीवर होना चाहिए?','सही तारीख क्या है?'],Pages:['आपको कौन-कौन से पेज चाहिए? मोटी सूची भी चलेगी।'],Features:['विज़िटर क्या कर सकें (फ़ॉर्म, बुकिंग, शॉप, लॉगिन)?'],Platforms:['कौन से प्लेटफ़ॉर्म: iPhone, Android, वेब?'],'Core features':['यूज़र को कौन से तीन काम करने आने चाहिए?'],Items:['कौन-कौन से आइटम चाहिए (लोगो, पोस्टर, कार्ड)?'],'File formats':['कौन से फ़ॉर्मेट या साइज़ चाहिए (प्रिंट, सोशल, वेब)?'],Volume:['कितने पीस चाहिए, और कितनी बार?'],Topics:['किन विषयों पर कंटेंट चाहिए?'],'Visual style':['कौन से 2–3 उदाहरण आपको पसंद हैं, और क्यों?','कौन से 2–3 उदाहरण आपका मतलब समझाएंगे?'],'Tone and style':['टोन कैसी होनी चाहिए? पसंद के दो उदाहरण बताइए।','कौन से 2–3 उदाहरण आपका मतलब समझाएंगे?'],'Content provider':['टेक्स्ट, तस्वीरें और लोगो कौन देगा, और कब तक?'],'Definition of done':['हमें कैसे पता चलेगा कि काम पूरा हो गया?','काम पूरा हुआ, यह कैसे तय होगा?'],Budget:['आपका बजट कितना है?','आप कितना खर्च कर सकते हैं?'],'Hosting and revisions':['क्या आपके पास डोमेन और होस्टिंग है? कितने रिवीज़न राउंड शामिल हैं?']}};
+function qText(f){const L=lang(),u=f.status==='U'&&f.quotes.length;
+ if(L==='en')return(u&&f.uq)?`You said “${f.quotes[0].text}”: ${f.uq}`:f.q;
+ const T=QT[L][f.label];if(!T)return f.q;return(u&&T[1])?QP[L](f.quotes[0].text)+T[1]:T[0]}
+const EM={hn:{w:{website:'website',app:'app',design:'design project',content:'content project'},s:w=>`${w} ke baare mein kuch sawaal`,b:l=>`Namaste,\n\nDetails bhejne ke liye shukriya. Kaam shuru karne se pehle, kya aap yeh baatein confirm kar sakte hain?\n\n${l}\n\nAapke jawab milne ke baad final brief aapko approval ke liye bheja jayega.\n\nDhanyavaad,`,z:w=>`Subject: ${w}: kaam shuru karne ke liye sab kuch mil gaya\n\nNamaste,\n\nDetails ke liye shukriya. Mujhe sab kuch mil gaya hai, final brief approval ke liye bheja jayega.\n\nDhanyavaad,`},
+hi:{w:{website:'वेबसाइट',app:'ऐप',design:'डिज़ाइन प्रोजेक्ट',content:'कंटेंट प्रोजेक्ट'},s:w=>`${w} के बारे में कुछ सवाल`,b:l=>`नमस्ते,\n\nविवरण भेजने के लिए धन्यवाद। काम शुरू करने से पहले क्या आप ये बातें स्पष्ट कर सकते हैं?\n\n${l}\n\nआपके जवाब मिलने के बाद अंतिम ब्रीफ़ आपको स्वीकृति के लिए भेजा जाएगा।\n\nधन्यवाद,`,z:w=>`Subject: ${w}: काम शुरू करने के लिए सब कुछ मिल गया\n\nनमस्ते,\n\nविवरण के लिए धन्यवाद। मुझे सब कुछ मिल गया है, अंतिम ब्रीफ़ स्वीकृति के लिए भेजा जाएगा।\n\nधन्यवाद,`}};
+const RP_STYLE=/\b(?:like|similar to|inspired by|jaise|jaisa)\s+(?:(?:the|a|an)\s+)?[\w'’-]+(?:\.[\w-]+)*(?:\s+(?:website|site|app|page|style))?|https?:\/\/[^\s,;]+/i;
+function replyMatches(r){const out=[];F.forEach((f,i)=>{if(done(f))return;
+ let c=f.id==='style'?all(RP_STYLE,r):f.re?all(f.re,r):[];
+ if(f.id==='done'||f.id==='host')c=c.map(q=>{const e=q.end+/[.;!?\n]|$/.exec(r.slice(q.end)).index,a=Math.max(...['.','!','?',';','\n'].map(c=>r.lastIndexOf(c,q.start-1)))+1,w=r.slice(a,e),l=w.length-w.trimStart().length;return{start:a+l,end:e,text:w.trim()}});
+ if(f.label==='Pages')c=c.filter(q=>pageOk(r,q));if(f.id==='time')c=c.filter(q=>!fuzzyTime(r,q));
+ if(c.length)out.push({i,text:c.map(q=>q.text).join(', '),spans:c.map(q=>[q.start,q.end])})});return out}
 let F=[],txt='';
 const PR=['Blocker','Important','Nice to have'],PC=['B','I','N'];
 const done=f=>f.edit.trim()||f.status==='C';
@@ -266,43 +298,72 @@ function render(){
  $('#req').innerHTML=h+esc(txt.slice(pos));
  $('#cards').innerHTML=F.map((f,i)=>`<div class="card" id="c${i}" data-i="${i}"><div class="top"><b>${esc(f.label)}</b><span class="tag"></span></div>
  <p class="q">${f.quotes.length?'“'+f.quotes.map(q=>esc(q.text)).join('” … “')+'”':'No quote'}</p><p class="why">${esc(f.why)}</p>
- <input aria-label="${esc(f.label)}: your answer" placeholder="To be confirmed. Type the client's answer to resolve." data-i="${i}"></div>`).join('');
+ <input aria-label="${esc(f.label)}: your answer" placeholder="To be confirmed. Type the client’s answer to resolve." data-i="${i}"></div>`).join('');
  $('#out').hidden=false;{const none=!F.some(f=>f.quotes.length>0);$('#none').hidden=!none;$('#out2').hidden=none;document.querySelector('#out .grid').hidden=none;document.querySelector('#out .hd').hidden=none}update()}
 function update(){
  F.forEach((f,i)=>{const c=$('#c'+i),e=f.edit.trim();c.classList.remove('C','U','M','E');c.classList.add(e?'E':f.status);
-  c.querySelector('.tag').textContent=e?'Resolved by you':{C:'Confirmed',U:'Unclear',M:'Missing'}[f.status]});
+  c.querySelector('.tag').textContent=e?(f.src==='reply'?'Resolved from reply':'Resolved by you'):{C:'Confirmed',U:'Unclear',M:'Missing'}[f.status]});
  const n=F.filter(done).length,bl=F.filter(f=>f.pr===0&&!done(f)).length;
  $('#rd').textContent=`Readiness: ${n} of ${F.length} key decisions confirmed, ${bl} blocker${bl===1?'':'s'} open`;
  $('#mb').style.width=(n/F.length*100)+'%';
  const left=F.filter(f=>!done(f)).map(f=>f.label.toLowerCase());
  $('#rs').textContent=bl?'Blockers stop work from starting. Send the questions below first.':left.length?`No blockers open. You can start, with ${left.length} item${left.length===1?'':'s'} still to confirm: ${left.join(', ')}.`:'Everything is confirmed. You can start.';
  $('#brief').textContent='Project brief\n'+F.map(f=>{const e=f.edit.trim();
-  let v=e?`${e} (added by you)`:f.status==='C'?f.quotes.map(q=>'“'+q.text+'”').join(', ')+' (client words)':f.status==='U'?`To be confirmed (client said ${f.quotes.map(q=>'“'+q.text+'”').join(', ')})`:'To be confirmed';
+  let v=e?`${e} (${f.src==='reply'?'from client reply':'added by you'})`:f.status==='C'?f.quotes.map(q=>'“'+q.text+'”').join(', ')+' (client words)':f.status==='U'?`To be confirmed (client said ${f.quotes.map(q=>'“'+q.text+'”').join(', ')})`:'To be confirmed';
   return `- ${f.label}: ${v}`}).join('\n');
  const open=F.filter(f=>!done(f)).sort((a,b)=>a.pr-b.pr);
- QL=open.map(f=>(f.status==='U'&&f.uq)?`You said “${f.quotes[0].text}”: ${f.uq}`:f.q);
+ QL=open.map(qText);$('#ql').options[0].textContent='Language: auto ('+LN[detect(txt)]+')';
  $('#qs').innerHTML=open.length?open.map(f=>{const u=f.status==='U'&&f.uq;
-  const q=u?`You said “${f.quotes[0].text}”: ${f.uq}`:f.q;
-  return `<li><span class="pr ${PC[f.pr]}">${PR[f.pr]}</span><span class="qt">${esc(q)}</span></li>`}).join(''):'<li>Nothing left to ask.</li>'}
+  const q=qText(f);
+  return `<li><span class="pr ${PC[f.pr]}">${PR[f.pr]}</span><span class="qt">${esc(q)}</span></li>`}).join(''):'<li>Nothing left to ask.</li>';
+ $('#qs').lang={hi:'hi',hn:'hi-Latn',en:'en'}[lang()];save();buildPv()}
 function copy(sel,btn,lines){const t=lines?[...document.querySelectorAll(sel+' li')].map((l,i)=>`${i+1}. ${l.textContent}`).join('\n'):$(sel).textContent;
- const ok=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1400)};
+ const ok=g=>{const o=btn.textContent;btn.textContent=g===false?'Copy failed':'Copied';setTimeout(()=>btn.textContent=o,1400)};
  (navigator.clipboard?navigator.clipboard.writeText(t).then(ok,()=>fb(t,ok)):fb(t,ok))}
-function fb(t,ok){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()}
+function fb(t,ok){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{ok(document.execCommand('copy'))}catch(e){ok(false)}a.remove()}
 function flash(el){el.classList.add('flash');el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.classList.remove('flash'),1200)}
 
-$('#go').onclick=()=>{txt=$('#in').value.trim();if(!txt){$('#in').focus();return}F=analyse(txt);render();$('#out').scrollIntoView({behavior:'smooth'})};
+$('#go').onclick=()=>{const t=$('#in').value.trim(),e=$('#err');e.hidden=true;
+ if(!t){e.textContent='Paste a client request first, or pick a sample below.';e.hidden=false;$('#in').focus();return}
+ if(t!==txt||!F.length){txt=t;F=analyse(txt);render()}
+ $('#out').scrollIntoView({behavior:'smooth'})};
+$('#in').addEventListener('input',()=>{$('#err').hidden=true});
+$('#in').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')$('#go').click()});
+$('#clr').onclick=()=>{F=[];txt='';$('#in').value='';$('#rp').value='';$('#rr').textContent='';$('#err').hidden=true;$('#out').hidden=true;$('#out2').hidden=true;try{localStorage.removeItem(KEY)}catch(e){}buildPv();note('');$('#in').focus()};
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{$('#in').value=SAMPLES[b.dataset.s];$('#go').click()});
-$('#cards').addEventListener('input',e=>{if(e.target.matches('input')){F[e.target.dataset.i].edit=e.target.value;update()}});
+$('#cards').addEventListener('input',e=>{if(e.target.matches('input')){F[e.target.dataset.i].edit=e.target.value;F[e.target.dataset.i].src='';update()}});
 $('#cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c||e.target.matches('input'))return;
  const m=document.querySelector(`mark[data-i="${c.dataset.i}"]`);if(m){m.style.outline='3px solid var(--blue)';m.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>m.style.outline='',1200)}});
 $('#req').addEventListener('click',e=>{const m=e.target.closest('mark');if(m)flash($('#c'+m.dataset.i))});
+$('#req').addEventListener('keydown',e=>{const m=e.target.closest('mark');if(m&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flash($('#c'+m.dataset.i))}});
 $('#cb').onclick=e=>copy('#brief',e.target);
 $('#cq').onclick=e=>copy('#qs',e.target,true);
-function emailText(){
+function emailText(){const L=lang(),E=EM[L];
+ if(E){const w=E.w[curType]||'project';return QL.length?`Subject: ${E.s(w)}\n\n`+E.b(QL.map((q,i)=>`${i+1}. ${q}`).join('\n')):E.z(w)}
  const what={website:'website',app:'app',design:'design project',content:'content project'}[curType]||'project';
  if(!QL.length)return `Subject: Ready to start your ${what}\n\nHi,\n\nThanks for the details. I have everything I need and will get started. I will send the final brief for your sign-off.\n\nThanks,`;
  return `Subject: Quick questions before we start your ${what}\n\nHi,\n\nThanks for sending this over. Before I start, could you confirm a few things so we are on the same page?\n\n`+QL.map((q,i)=>`${i+1}. ${q}`).join('\n')+`\n\nOnce I have your answers, I will send the final brief for your sign-off.\n\nThanks,`}
-$('#ce').onclick=e=>{const b=e.target,t=emailText(),ok=()=>{const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1400)};
+const stLabel=f=>f.edit.trim()?(f.src==='reply'?'Resolved from client reply':'Resolved by you'):{C:'Confirmed',U:'Unclear',M:'Missing'}[f.status];
+const evid=f=>(f.edit.trim()||(f.quotes.length?f.quotes.map(q=>'“'+q.text+'”').join(', '):'To be confirmed')).replace(/\s*\n\s*/g,' ');
+function mdText(){const L=['# Project brief','',`_${new Date().toLocaleDateString()} · ${curType} project_`,'','> '+txt.replace(/\s+/g,' '),'','## Key decisions','','| Decision | Status | Evidence |','|---|---|---|'];
+ F.forEach(f=>L.push(`| ${f.label} | ${stLabel(f)} | ${evid(f).replace(/\|/g,'\\|')} |`));
+ L.push('','## Questions for the client','',...(QL.length?QL.map((q,i)=>`${i+1}. ${q}`):['Nothing left to ask.']),'','_Generated by BriefReady. Nothing enters the brief unless the client said it._');return L.join('\n')+'\n'}
+$('#dm').onclick=async()=>{const data=mdText(),name='project-brief.md';
+ if(window.claude&&window.claude.use){try{const d=await window.claude.use('downloads');if(!d){note('Downloads are not available on this link. Use Copy brief, or open the app on its own page.');return}await d.save({filename:name,data});note('Saved '+name)}catch(e){note('The file was not saved.')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/markdown'}));a.download=name;document.body.appendChild(a);a.click();a.remove();note('Downloaded '+name)};
+function note(m){const e=$('#xs');e.textContent=m;e.hidden=!m;clearTimeout(note.t);if(m)note.t=setTimeout(()=>{e.hidden=true},7000)}
+function buildPv(){if(!F.length){$('#pv').innerHTML='<h1>BriefReady</h1><p>No brief yet. Analyse a client request first.</p>';return}
+ $('#pv').innerHTML=`<h1>Project brief</h1><div class="m">${esc(new Date().toLocaleDateString())} · ${esc(curType)} project</div><blockquote>${esc(txt)}</blockquote><h2>Key decisions</h2><table><tr><th>Decision</th><th>Status</th><th>Evidence</th></tr>`
+ +F.map(f=>`<tr><td>${esc(f.label)}</td><td class="${f.edit.trim()?'C':f.status}">${esc(stLabel(f))}</td><td>${esc(evid(f))}</td></tr>`).join('')+`</table><h2>Questions for the client</h2><ol>`
+ +(QL.length?QL.map(q=>`<li>${esc(q)}</li>`).join(''):'<li>Nothing left to ask.</li>')+`</ol><div class="f">Generated by BriefReady. Nothing enters the brief unless the client said it.</div>`}
+let printed=false;window.addEventListener('beforeprint',()=>{printed=true;buildPv()});
+$('#pp').onclick=()=>{printed=false;buildPv();window.print();setTimeout(()=>{if(!printed)note('Printing did not open here. Press Ctrl+P (Cmd+P on a Mac) to print or save as PDF; the page prints as a clean one-page brief.')},800)};
+$('#ql').onchange=e=>{LSEL=e.target.value;update()};
+$('#rb').onclick=()=>{const r=$('#rp').value.trim(),o=$('#rr');if(!r){$('#rp').focus();return}
+ const m=replyMatches(r);if(!m.length){o.textContent=F.every(done)?'Every item is already resolved.':'Nothing new matched. Items already resolved are left alone; the rest stay open for you to type in.';return}
+ m.forEach(x=>{const f=F[x.i];f.edit=x.text;f.src='reply';$('#c'+x.i+' input').value=x.text});update();
+ o.textContent='Resolved from the client’s own words: '+m.map(x=>`${F[x.i].label} (“${x.text}”)`).join('; ')+'. Everything else stays open.'};
+$('#ce').onclick=e=>{const b=e.target,t=emailText(),ok=g=>{const o=b.textContent;b.textContent=g===false?'Copy failed':'Copied';setTimeout(()=>b.textContent=o,1400)};
  (navigator.clipboard?navigator.clipboard.writeText(t).then(ok,()=>fb(t,ok)):fb(t,ok))};
 
 /* Light / dark toggle */
@@ -313,4 +374,11 @@ if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?
 const set=v=>{r.dataset.theme=v;b.setAttribute('aria-pressed',String(v==='dark'));b.setAttribute('aria-label',v==='dark'?'Switch to light mode':'Switch to dark mode');try{localStorage.setItem('br-theme',v)}catch(e){}};
 set(t);b.onclick=()=>set(r.dataset.theme==='dark'?'light':'dark');
 })();
+const KEY='briefready:v1';
+function save(){try{if(!txt)return;const e={};F.forEach(f=>{if(f.edit)e[f.label]=[f.edit,f.src||'']});localStorage.setItem(KEY,JSON.stringify({t:txt,l:LSEL,e,r:$('#rp').value}))}catch(x){}}
+function restore(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||typeof d.t!=='string'||!d.t.trim())return;
+ txt=d.t;$('#in').value=txt;F=analyse(txt);for(const f of F){const x=(d.e||{})[f.label];if(x){f.edit=String(x[0]);f.src=x[1]==='reply'?'reply':''}}
+ LSEL=['auto','en','hn','hi'].includes(d.l)?d.l:'auto';$('#ql').value=LSEL;$('#rp').value=typeof d.r==='string'?d.r:'';render();F.forEach((f,i)=>{if(f.edit)$('#c'+i+' input').value=f.edit})}catch(x){try{localStorage.removeItem(KEY)}catch(y){}}}
+$('#rp').addEventListener('input',save);
+restore();
 </script></body></html>
