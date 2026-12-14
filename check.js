@@ -23,7 +23,17 @@ const REQ = {
   aboutTrap: 'Tell me about your process. We need a website for our dentist clinic.',
   hedged: 'I want a website, not too expensive, maybe by next week or so.',
   mobile: 'We need an iOS and Android app with login and payments by 3/6. I will provide the logo. Make it modern.',
-  nonsense: 'asdf qwerty' };
+  nonsense: 'asdf qwerty',
+  dateYear: 'We need a website by 5th March 2027.',
+  dateIso: 'Need a website before 2027-03-05.',
+  dateComma: 'Need an app by March 5, 2027, budget 10k.',
+  overlap: 'We need a website, a website with a shop, and an app. Launch by 1 May.',
+  dupPages: 'Need a website with home, home, about us and about us pages by 3/6 and 4/6.',
+  logo: 'Please design a logo and a business card for my law firm. Need PNG and PDF, budget 8,000 rupees, by 12 April.',
+  series: 'We want 8 blog posts about solar panels, one every week, friendly tone. Our team will send the photos.',
+  foodApp: 'Build a food delivery app for Android and iOS with login, payments and order tracking. Budget ₹2 lakh, launch in 3 months.',
+  hinglishApp: 'Hamein ek app chahiye gym ke liye, classes book karne ke liye. Budget 50k, 1 March tak.',
+  messy: 'hey!! so basically we kinda need like a site?? idk maybe modern, whenever works' };
 let pass = 0, fail = 0;
 const ok = (c, msg) => { c ? pass++ : (fail++, console.log('FAIL  ' + msg)); };
 // 1. Guarantees: quote integrity, no assumption leaks, determinism (every request)
@@ -49,6 +59,14 @@ ok(get(run(REQ.gym).F, 'Core features').quotes[0].text === 'book classes', 'gym:
 r = run(REQ.hinglish).F;
 for (const l of ['Timeline', 'Pages', 'Content provider', 'Budget']) ok(get(r, l).status === 'C', `hinglish: ${l} should be Confirmed`);
 ok(run(REQ.nonsense).F.every(f => f.status !== 'C'), 'nonsense input must confirm nothing');
+// 3b. Dates: full quote including the year, ISO dates, hedged dates
+const tq = (n) => get(run(REQ[n]).F, 'Timeline');
+ok(tq('dateYear').status === 'C' && tq('dateYear').quotes[0].text === 'by 5th March 2027', 'date quote keeps the full year');
+ok(tq('dateIso').status === 'C' && tq('dateIso').quotes[0].text === 'before 2027-03-05', 'ISO dates are recognised');
+ok(tq('dateComma').quotes[0].text === 'by March 5, 2027', 'month-day-year dates are quoted in full');
+ok(tq('overlap').quotes[0].text === 'by 1 May' && run(REQ.overlap).F[0].quotes.length > 0, 'repeated deliverable phrases still give valid quotes');
+for (const [n, ty] of [['logo', 'design'], ['series', 'content'], ['foodApp', 'app'], ['hinglishApp', 'app']]) ok(run(REQ[n]).type === ty, `${n}: expected type ${ty}`);
+ok(run(REQ.messy).F.filter(f => f.status === 'C').length <= 1, 'a messy, vague message confirms almost nothing');
 // 4. Answer-back loop: only the client's own words, only open items
 const setF = (t, l) => vm.runInContext(`F=analyse(${JSON.stringify(t)});txt=${JSON.stringify(t)};LSEL=${JSON.stringify(l || 'auto')};0`, ctx);
 setF(REQ.vague);

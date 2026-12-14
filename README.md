@@ -4,7 +4,7 @@
 
 **Live demo:** https://wonderful-ganache-03ba6c.netlify.app/
 
-![BriefReady reviewing a bakery website request](screenshot.png)
+![BriefReady reviewing a bakery website request](docs/screenshot.png)
 
 BriefReady sits between a client request and a project brief. Paste a messy request from chat or email and it shows what the client actually said, what is vague, and what is missing. Every open decision becomes a question you can send back, in English, Hinglish or Hindi.
 
@@ -55,7 +55,7 @@ npm test            # unit checks, needs only Node 16+, no installs
 npm run test:e2e    # optional browser journeys, see below
 ```
 
-`npm test` loads the app's own code from `index.html` and runs 181 checks on 11 requests covering all four project types, English, Hinglish, Hindi and nonsense input:
+`npm test` loads the app's own code from `index.html` and runs 328 checks on 20 requests covering all four project types, mixed date formats and messy messages, English, Hinglish, Hindi and nonsense input:
 
 - every quote equals the original text at its stored position
 - a Missing item never carries a quote, and a Confirmed item always has one
