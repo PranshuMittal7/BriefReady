@@ -4,7 +4,7 @@
 
 **Live demo:** https://wonderful-ganache-03ba6c.netlify.app/
 
-![BriefReady reviewing a bakery website request](docs/screenshot.png)
+![BriefReady reviewing a bakery website request](screenshot.png)
 
 BriefReady sits between a client request and a project brief. Paste a messy request from chat or email and it shows what the client actually said, what is vague, and what is missing. Every open decision becomes a question you can send back, in English, Hinglish or Hindi.
 
